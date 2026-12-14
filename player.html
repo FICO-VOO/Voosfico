@@ -566,7 +566,7 @@ addEventListener('resize',()=>update());
 const DRIVE={
   key:'AIzaSyD0mhDFp538q9ILuAE-nANeZl0CViHCW-8',
   raiz:'17zfZAUvmw5mWVJM0S0WW4ELiFJLDC43r',            // pasta "Drone"
-  periodos:[{ano:'2026',meses:['09','10']}]             // pastas lidas: ano › mês
+  desde:'2026-09'                                      // lê as pastas ano › mês a partir deste mês, incluindo os meses e anos novos
 };
 const API='https://www.googleapis.com/drive/v3/files';
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -610,11 +610,11 @@ async function buildCatalog(){
   if(CAT.busy) return; CAT.busy=true; const st=$('catSt'); st.className='cat-st'; st.textContent='Carregando a lista de vídeos…'; st.hidden=!!CAT.itens.length; $('btnCat').disabled=true;
   try{
     const anos=await dList(DRIVE.raiz), files=[];
-    for(const per of DRIVE.periodos){
-      const ano=anos.find(f=>isFolder(f)&&f.name.trim()===per.ano); if(!ano) continue;
-      const meses=(await dList(ano.id)).filter(f=>isFolder(f)&&per.meses.some(m=>f.name.trim().startsWith(m)));
+    for(const ano of anos.filter(f=>isFolder(f)&&/^\d{4}$/.test(f.name.trim())&&f.name.trim()>=DRIVE.desde.slice(0,4))){
+      const a=ano.name.trim();
+      const meses=(await dList(ano.id)).filter(f=>{ if(!isFolder(f)) return false; const n=+(f.name.trim().match(/^\d+/)||[0])[0]; return n>=1&&n<=12&&`${a}-${String(n).padStart(2,'0')}`>=DRIVE.desde });
       for(const m of meses){
-        const num=+(m.name.match(/^\d+/)||[0])[0], mes={label:`${MESES[num-1]||m.name} ${per.ano}`,key:`${per.ano}-${String(num).padStart(2,'0')}`};
+        const num=+(m.name.trim().match(/^\d+/)||[0])[0], mes={label:`${MESES[num-1]||m.name} ${a}`,key:`${a}-${String(num).padStart(2,'0')}`};
         const walk=async(id,path,d)=>{ const fs=await dList(id); const pend=[];
           for(const f of fs){ if(isFolder(f)){ if(d<4) pend.push(walk(f.id,path.concat(f.name),d+1)) } else files.push({...f,path,mes}) }
           await Promise.all(pend) };
